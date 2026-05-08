@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BofBot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0c0c0c; --surface: #161616; --surface2: #202020; --surface3: #2a2a2a;
+  --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.14);
+  --text: #eeebe6; --muted: #5a5a5a; --muted2: #3a3a3a;
+  --pink: #ff2d6e; --pink-bg: rgba(255,45,110,0.1);
+  --green: #00e87a; --green-bg: rgba(0,232,122,0.1);
+  --amber: #ffb800; --amber-bg: rgba(255,184,0,0.1);
+  --r: 10px; --r-sm: 6px;
+}
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+.app { display: flex; height: 100vh; overflow: hidden; }
+.sidebar { width: 210px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 20px 12px; gap: 4px; flex-shrink: 0; }
+.main { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+.logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 18px; letter-spacing: -0.5px; padding: 8px 10px 22px; display: flex; align-items: center; gap: 8px; }
+.logo-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--pink); flex-shrink: 0; }
+.nav-btn { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: var(--r-sm); background: none; border: 1px solid transparent; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; text-align: left; width: 100%; }
+.nav-btn:hover { color: var(--text); }
+.nav-btn.active { background: var(--surface2); border-color: var(--border); color: var(--text); }
+.nav-btn .icon { font-size: 14px; opacity: 0.6; width: 16px; text-align: center; }
+.nav-btn .badge { margin-left: auto; background: var(--pink-bg); color: var(--pink); font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 100px; font-family: 'DM Mono', monospace; }
+.sidebar-spacer { flex: 1; }
+.export-btn { width: 100%; padding: 11px; border-radius: var(--r-sm); background: var(--pink); color: #fff; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px; cursor: pointer; border: none; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.export-btn:hover:not(:disabled) { background: #e8255f; transform: translateY(-1px); }
+.export-btn:disabled { background: var(--surface2); color: var(--muted); cursor: not-allowed; transform: none; }
+.sidebar-meta { font-size: 11px; color: var(--muted2); text-align: center; margin-top: 10px; }
+.panel-header { padding: 24px 28px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.panel-header h2 { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 3px; }
+.panel-header p { font-size: 13px; color: var(--muted); }
+.panel-body { flex: 1; overflow-y: auto; padding: 24px 28px; display: flex; flex-direction: column; gap: 22px; }
+::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 4px; }
+.tab { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+.tab.active { display: flex; }
+.dropzone { flex: 1; border: 2px dashed var(--border); border-radius: var(--r); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; cursor: pointer; transition: all 0.2s; min-height: 300px; }
+.dropzone:hover, .dropzone.dragover { border-color: var(--pink); background: var(--pink-bg); }
+.dropzone-icon { font-size: 40px; opacity: 0.2; }
+.dropzone h3 { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; }
+.dropzone p { font-size: 13px; color: var(--muted); }
+.dropzone-btn { background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 8px 22px; border-radius: 100px; font-size: 13px; cursor: pointer; }
+.video-list { display: flex; flex-direction: column; gap: 6px; }
+.video-row { display: flex; align-items: center; gap: 12px; padding: 11px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); transition: border-color 0.15s; animation: fadeUp 0.25s ease; }
+.video-row:hover { border-color: var(--border2); }
+.video-idx { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); min-width: 22px; text-align: right; }
+.video-ext { background: var(--surface3); border: 1px solid var(--border); padding: 2px 7px; border-radius: 4px; font-size: 10px; font-family: 'DM Mono', monospace; color: var(--muted); letter-spacing: 0.5px; flex-shrink: 0; }
+.video-name { flex: 1; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.video-size { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; flex-shrink: 0; }
+.video-remove { background: none; border: none; color: var(--muted2); font-size: 15px; cursor: pointer; padding: 2px 6px; border-radius: 4px; line-height: 1; transition: color 0.15s; flex-shrink: 0; }
+.video-remove:hover { color: var(--pink); }
+.add-more { border: 1px dashed var(--border); border-radius: var(--r-sm); padding: 14px; text-align: center; color: var(--muted); font-size: 13px; cursor: pointer; transition: all 0.15s; margin-top: 4px; }
+.add-more:hover { border-color: var(--border2); color: var(--text); }
+.section-label { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.style-grid { display: flex; gap: 12px; flex-wrap: wrap; }
+.style-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r); padding: 14px 16px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 10px; transition: all 0.15s; min-width: 120px; }
+.style-card:hover { border-color: var(--border2); }
+.style-card.active { border-color: var(--pink); background: var(--surface2); }
+.style-preview { width: 54px; height: 96px; background: #1e1e1e; border-radius: 5px; overflow: hidden; position: relative; border: 1px solid rgba(255,255,255,0.08); flex-shrink: 0; }
+.style-name { font-size: 13px; font-weight: 500; color: var(--text); }
+.style-desc { font-size: 11px; color: var(--muted); text-align: center; line-height: 1.4; }
+.hooks-list { display: flex; flex-direction: column; gap: 7px; }
+.hook-row { display: flex; align-items: center; gap: 8px; }
+.hook-num { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); min-width: 18px; text-align: right; }
+.hook-input { flex: 1; background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 9px 13px; font-family: 'DM Sans', sans-serif; font-size: 13px; outline: none; transition: border-color 0.15s; text-transform: uppercase; }
+.hook-input:focus { border-color: var(--border2); }
+.hook-input::placeholder { text-transform: none; color: var(--muted); }
+.hook-remove { background: none; border: none; color: var(--muted2); font-size: 15px; cursor: pointer; padding: 4px 7px; border-radius: 4px; transition: color 0.15s; }
+.hook-remove:hover { color: var(--pink); }
+.add-hook-btn { background: none; border: 1px dashed var(--border); color: var(--muted); padding: 9px 13px; border-radius: var(--r-sm); cursor: pointer; font-size: 13px; font-family: 'DM Sans', sans-serif; transition: all 0.15s; text-align: left; width: 100%; }
+.add-hook-btn:hover { border-color: var(--border2); color: var(--text); }
+.slider-row { display: flex; align-items: center; gap: 14px; }
+input[type=range] { flex: 1; accent-color: var(--pink); cursor: pointer; }
+.slider-val { font-family: 'DM Mono', monospace; font-size: 13px; min-width: 40px; text-align: right; }
+.summary-cards { display: flex; gap: 12px; flex-wrap: wrap; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 14px 18px; min-width: 90px; }
+.stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; margin-bottom: 6px; }
+.stat-val { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+.rotation-list { display: flex; flex-direction: column; gap: 6px; }
+.rotation-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); font-size: 13px; }
+.rotation-idx { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); min-width: 22px; text-align: right; }
+.rotation-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.rotation-hook { background: var(--pink-bg); color: var(--pink); padding: 2px 10px; border-radius: 100px; font-size: 11px; font-weight: 600; font-family: 'DM Mono', monospace; flex-shrink: 0; white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.progress-wrap { display: flex; flex-direction: column; gap: 6px; }
+.progress-bar-bg { height: 4px; background: var(--surface3); border-radius: 100px; overflow: hidden; }
+.progress-bar-fill { height: 100%; background: var(--pink); border-radius: 100px; transition: width 0.4s ease; }
+.progress-info { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.progress-current { display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); margin-top: 8px; }
+.spin { animation: spin 1s linear infinite; display: inline-block; color: var(--pink); font-size: 18px; }
+.result-banner { border-radius: var(--r); padding: 18px 22px; margin-bottom: 4px; }
+.result-banner.success { background: var(--green-bg); border: 1px solid rgba(0,232,122,0.2); }
+.result-banner.partial { background: var(--amber-bg); border: 1px solid rgba(255,184,0,0.2); }
+.result-banner h3 { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 17px; letter-spacing: -0.3px; margin-bottom: 4px; }
+.result-banner p { font-size: 13px; color: var(--muted); }
+.result-list { display: flex; flex-direction: column; gap: 6px; }
+.result-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); font-size: 13px; }
+.result-icon { font-size: 13px; flex-shrink: 0; }
+.result-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.download-btn { background: var(--green-bg); color: var(--green); border: 1px solid rgba(0,232,122,0.25); padding: 4px 14px; border-radius: 100px; font-size: 11px; font-weight: 600; cursor: pointer; text-decoration: none; font-family: 'DM Sans', sans-serif; white-space: nowrap; flex-shrink: 0; transition: all 0.15s; }
+.download-btn:hover { background: rgba(0,232,122,0.18); }
+.server-status { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--r-sm); font-size: 12px; }
+.server-status.ok { background: var(--green-bg); color: var(--green); }
+.server-status.err { background: var(--pink-bg); color: var(--pink); }
+.server-status.checking { background: var(--surface2); color: var(--muted); }
+.status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="logo"><span class="logo-dot"></span>BofBot</div>
+    <button class="nav-btn active" onclick="showTab('videos',this)">
+      <span class="icon">▤</span> Videos
+      <span class="badge" id="video-count-badge" style="display:none">0</span>
+    </button>
+    <button class="nav-btn" onclick="showTab('settings',this)">
+      <span class="icon">◈</span> Overlays
+      <span class="badge" id="hook-count-badge" style="display:none">0</span>
+    </button>
+    <button class="nav-btn" onclick="showTab('export',this)">
+      <span class="icon">⬡</span> Export
+    </button>
+    <div class="sidebar-spacer"></div>
+    <button class="export-btn" id="export-btn" disabled onclick="startExport()">⬡ Export Batch</button>
+    <div class="sidebar-meta" id="sidebar-meta">0 videos · 0 hooks</div>
+  </div>
+
+  <div class="main">
+
+    <!-- VIDEOS -->
+    <div class="tab active" id="tab-videos">
+      <div class="panel-header">
+        <h2>Video Queue</h2>
+        <p id="videos-subtitle">No videos added yet</p>
+      </div>
+      <div class="panel-body" id="videos-body">
+        <div class="dropzone" id="dropzone" onclick="triggerFilePicker()" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+          <div class="dropzone-icon">⬡</div>
+          <h3>Drop videos here</h3>
+          <p>MP4, MOV, AVI, MKV, WEBM</p>
+          <div class="dropzone-btn">Browse files</div>
+        </div>
+      </div>
+      <input type="file" id="file-input" multiple accept=".mp4,.mov,.avi,.mkv,.webm,video/*" style="display:none" onchange="onFilePick(event)">
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="tab" id="tab-settings">
+      <div class="panel-header">
+        <h2>Overlay Settings</h2>
+        <p>Configure how text overlays are applied across your batch</p>
+      </div>
+      <div class="panel-body">
+        <div>
+          <div class="section-label">Overlay Style</div>
+          <div class="style-grid">
+            <div class="style-card active" id="style-banner" onclick="setStyle('banner')">
+              <div class="style-preview">
+                <div style="position:absolute;bottom:0;left:0;right:0;background:rgba(200,20,40,0.85);padding:6px 4px;text-align:center">
+                  <span style="color:#fff;font-size:6px;font-weight:700;letter-spacing:0.5px">LIMITED</span>
+                </div>
+              </div>
+              <div class="style-name">Banner</div>
+              <div class="style-desc">Bold bar at the bottom</div>
+            </div>
+            <div class="style-card" id="style-fulltext" onclick="setStyle('fulltext')">
+              <div class="style-preview">
+                <div style="position:absolute;inset:0;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center">
+                  <span style="color:#fff;font-size:7px;font-weight:800;text-align:center;padding:4px">SELLING OUT FAST</span>
+                </div>
+              </div>
+              <div class="style-name">Full Text</div>
+              <div class="style-desc">Large centered hook</div>
+            </div>
+            <div class="style-card" id="style-urgency" onclick="setStyle('urgency')">
+              <div class="style-preview">
+                <div style="position:absolute;top:0;left:0;right:0;background:rgba(0,0,0,0.75);padding:6px 4px;text-align:center">
+                  <span style="color:#fff;font-size:6px;font-weight:700;letter-spacing:0.5px">ORDER NOW</span>
+                </div>
+              </div>
+              <div class="style-name">Urgency Bar</div>
+              <div class="style-desc">Slim stripe at the top</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">Hook Phrases</div>
+          <div class="hooks-list" id="hooks-list"></div>
+          <button class="add-hook-btn" style="margin-top:8px" onclick="addHook()">+ Add hook phrase</button>
+          <p style="font-size:12px;color:var(--muted);margin-top:10px">Hook 1 → Video 1 · Hook 2 → Video 2 · loops automatically</p>
+        </div>
+        <div>
+          <div class="section-label">Font Size</div>
+          <div class="slider-row">
+            <input type="range" min="32" max="120" value="64" id="font-size-slider" oninput="updateSlider('font-size-slider','font-size-val','px')">
+            <span class="slider-val" id="font-size-val">64px</span>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">Background Opacity</div>
+          <div class="slider-row">
+            <input type="range" min="0" max="100" value="65" id="opacity-slider" oninput="updateSlider('opacity-slider','opacity-val','%')">
+            <span class="slider-val" id="opacity-val">65%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EXPORT -->
+    <div class="tab" id="tab-export">
+      <div class="panel-header">
+        <h2>Export</h2>
+        <p id="export-subtitle">Review settings then hit Export Batch</p>
+      </div>
+      <div class="panel-body" id="export-body">
+        <div class="server-status checking" id="server-status">
+          <span class="status-dot"></span>
+          <span id="server-status-text">Checking server...</span>
+        </div>
+        <div class="summary-cards" id="summary-cards"></div>
+        <div id="rotation-section" style="display:none">
+          <div class="section-label">Hook Rotation Preview</div>
+          <div class="rotation-list" id="rotation-list"></div>
+        </div>
+        <div id="progress-section" style="display:none">
+          <div class="progress-wrap">
+            <div class="progress-info">
+              <span id="progress-label">0 of 0 videos</span>
+              <span id="progress-pct">0%</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill" id="progress-bar" style="width:0%"></div>
+            </div>
+          </div>
+          <div class="progress-current">
+            <span class="spin">◌</span>
+            <div>
+              <div style="font-size:13px;font-weight:500" id="progress-name">Preparing...</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:2px">Running FFmpeg · applying overlay</div>
+            </div>
+          </div>
+        </div>
+        <div id="results-section" style="display:none"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const state = {
+  videos: [], style: 'banner',
+  hooks: ['LIMITED STOCK', 'SELLING OUT FAST', 'ORDER NOW'],
+  fontSize: 64, bgOpacity: 0.65,
+  exporting: false, serverOk: false,
+};
+
+// The server base URL — works locally and in Codespaces
+const SERVER = window.location.origin;
+
+window.addEventListener('load', () => {
+  renderHooks();
+  renderSummary();
+  checkServer();
+  const es = new EventSource(SERVER + '/events');
+  es.onmessage = e => {
+    const d = JSON.parse(e.data);
+    if (d.type === 'progress') onProgress(d);
+    if (d.type === 'complete') onComplete(d);
+  };
+  es.onerror = () => {};
+});
+
+async function checkServer() {
+  const el = document.getElementById('server-status');
+  const txt = document.getElementById('server-status-text');
+  try {
+    const r = await fetch(SERVER + '/ping', { signal: AbortSignal.timeout(3000) });
+    const d = await r.json();
+    if (d.ok) {
+      el.className = 'server-status ok';
+      txt.textContent = '● Server running — ready to export';
+      state.serverOk = true;
+      updateExportBtn();
+      return;
+    }
+  } catch(e) {}
+  el.className = 'server-status err';
+  txt.textContent = '⚠ Cannot reach server';
+  state.serverOk = false;
+}
+
+function showTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'export') renderExportTab();
+}
+
+function triggerFilePicker() { document.getElementById('file-input').click(); }
+function onFilePick(e) { addFiles(Array.from(e.target.files)); e.target.value = ''; }
+function onDragOver(e) { e.preventDefault(); document.getElementById('dropzone')?.classList.add('dragover'); }
+function onDragLeave() { document.getElementById('dropzone')?.classList.remove('dragover'); }
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropzone')?.classList.remove('dragover');
+  addFiles(Array.from(e.dataTransfer.files).filter(f => /\.(mp4|mov|avi|mkv|webm)$/i.test(f.name)));
+}
+function addFiles(files) {
+  const existing = new Set(state.videos.map(v => v.name + v.size));
+  files.forEach(f => { if (!existing.has(f.name+f.size)) state.videos.push({ name: f.name, size: f.size, file: f }); });
+  renderVideos(); updateMeta();
+}
+function removeVideo(i) { state.videos.splice(i, 1); renderVideos(); updateMeta(); }
+function fmtSize(b) { return b < 1024*1024 ? (b/1024).toFixed(0)+' KB' : (b/(1024*1024)).toFixed(1)+' MB'; }
+
+function renderVideos() {
+  const body = document.getElementById('videos-body');
+  document.getElementById('videos-subtitle').textContent =
+    state.videos.length ? `${state.videos.length} video${state.videos.length!==1?'s':''} ready` : 'No videos added yet';
+  if (!state.videos.length) { body.innerHTML = ''; body.appendChild(makeDropzone()); return; }
+  const list = document.createElement('div');
+  list.className = 'video-list';
+  state.videos.forEach((v, i) => {
+    const ext = v.name.split('.').pop().toUpperCase();
+    const row = document.createElement('div');
+    row.className = 'video-row';
+    row.innerHTML = `<span class="video-idx">${String(i+1).padStart(2,'0')}</span>
+      <span class="video-ext">${ext}</span>
+      <span class="video-name">${v.name}</span>
+      <span class="video-size">${fmtSize(v.size)}</span>
+      <button class="video-remove" onclick="removeVideo(${i})">✕</button>`;
+    list.appendChild(row);
+  });
+  const more = document.createElement('div');
+  more.className = 'add-more';
+  more.textContent = '+ Drop more videos or click to browse';
+  more.onclick = triggerFilePicker;
+  list.appendChild(more);
+  body.innerHTML = ''; body.appendChild(list);
+}
+
+function makeDropzone() {
+  const dz = document.createElement('div');
+  dz.className = 'dropzone'; dz.id = 'dropzone';
+  dz.innerHTML = `<div class="dropzone-icon">⬡</div><h3>Drop videos here</h3><p>MP4, MOV, AVI, MKV, WEBM</p><div class="dropzone-btn">Browse files</div>`;
+  dz.onclick = triggerFilePicker; dz.ondragover = onDragOver; dz.ondragleave = onDragLeave; dz.ondrop = onDrop;
+  return dz;
+}
+
+function setStyle(s) {
+  state.style = s;
+  ['banner','fulltext','urgency'].forEach(id => document.getElementById('style-'+id).classList.toggle('active', id===s));
+}
+
+function renderHooks() {
+  const list = document.getElementById('hooks-list');
+  list.innerHTML = '';
+  state.hooks.forEach((h, i) => {
+    const row = document.createElement('div');
+    row.className = 'hook-row';
+    row.innerHTML = `<span class="hook-num">${i+1}</span>
+      <input class="hook-input" value="${h}" placeholder="Hook phrase ${i+1}..." oninput="updateHook(${i},this.value)">
+      <button class="hook-remove" onclick="removeHook(${i})" ${state.hooks.length===1?'disabled style="opacity:0.3"':''}>✕</button>`;
+    list.appendChild(row);
+  });
+  updateMeta();
+}
+function updateHook(i, v) { state.hooks[i] = v; updateMeta(); }
+function addHook() { if (state.hooks.length>=10) return; state.hooks.push(''); renderHooks(); }
+function removeHook(i) { state.hooks.splice(i,1); if (!state.hooks.length) state.hooks.push(''); renderHooks(); }
+function updateSlider(sid, vid, unit) {
+  const v = document.getElementById(sid).value;
+  document.getElementById(vid).textContent = v+unit;
+  if (sid==='font-size-slider') state.fontSize = parseInt(v);
+  if (sid==='opacity-slider') state.bgOpacity = parseInt(v)/100;
+}
+
+function updateMeta() {
+  const vc = state.videos.length, hc = state.hooks.filter(Boolean).length;
+  document.getElementById('sidebar-meta').textContent = `${vc} video${vc!==1?'s':''} · ${hc} hook${hc!==1?'s':''}`;
+  const vb = document.getElementById('video-count-badge');
+  vb.textContent = vc; vb.style.display = vc ? '' : 'none';
+  const hb = document.getElementById('hook-count-badge');
+  hb.textContent = hc; hb.style.display = hc ? '' : 'none';
+  updateExportBtn();
+}
+function updateExportBtn() {
+  document.getElementById('export-btn').disabled =
+    !(state.videos.length && state.hooks.filter(Boolean).length && state.serverOk && !state.exporting);
+}
+
+function renderExportTab() { renderSummary(); renderRotation(); }
+function renderSummary() {
+  const hooks = state.hooks.filter(Boolean);
+  const c = document.getElementById('summary-cards');
+  if (!c) return;
+  c.innerHTML = `
+    <div class="stat-card"><div class="stat-label">Videos</div><div class="stat-val">${state.videos.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Hooks</div><div class="stat-val">${hooks.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Style</div><div class="stat-val" style="font-size:15px;text-transform:capitalize">${state.style}</div></div>
+    <div class="stat-card"><div class="stat-label">Font</div><div class="stat-val" style="font-size:15px">${state.fontSize}px</div></div>`;
+}
+function renderRotation() {
+  const hooks = state.hooks.filter(Boolean);
+  const section = document.getElementById('rotation-section');
+  const list = document.getElementById('rotation-list');
+  if (!state.videos.length || !hooks.length) { section.style.display='none'; return; }
+  section.style.display = '';
+  const shown = state.videos.slice(0, 8);
+  list.innerHTML = '';
+  shown.forEach((v, i) => {
+    const row = document.createElement('div');
+    row.className = 'rotation-row';
+    row.innerHTML = `<span class="rotation-idx">${String(i+1).padStart(2,'0')}</span>
+      <span class="rotation-name">${v.name}</span>
+      <span style="color:var(--muted2);font-size:11px">→</span>
+      <span class="rotation-hook">${hooks[i%hooks.length]}</span>`;
+    list.appendChild(row);
+  });
+  if (state.videos.length > 8) {
+    const m = document.createElement('div');
+    m.style.cssText='font-size:12px;color:var(--muted);text-align:center;padding:8px 0';
+    m.textContent = `+ ${state.videos.length-8} more...`;
+    list.appendChild(m);
+  }
+}
+
+async function startExport() {
+  if (state.exporting) return;
+  const hooks = state.hooks.filter(Boolean);
+  if (!state.videos.length) return alert('Add at least one video first.');
+  if (!hooks.length) return alert('Add at least one hook phrase.');
+
+  state.exporting = true; updateExportBtn();
+  document.querySelectorAll('.nav-btn').forEach((b,i) => b.classList.toggle('active',i===2));
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active',i===2));
+  document.getElementById('progress-section').style.display = '';
+  document.getElementById('results-section').style.display = 'none';
+  document.getElementById('rotation-section').style.display = 'none';
+  document.getElementById('export-subtitle').textContent = 'Processing your videos...';
+  setProgress(0, state.videos.length, 'Starting...');
+
+  const form = new FormData();
+  state.videos.forEach(v => form.append('videos', v.file, v.name));
+  form.append('settings', JSON.stringify({ hooks, style: state.style, fontSize: state.fontSize, bgOpacity: state.bgOpacity }));
+
+  try {
+    const r = await fetch(SERVER + '/export', { method: 'POST', body: form });
+    const d = await r.json();
+    onComplete(d);
+  } catch(e) {
+    state.exporting = false; updateExportBtn();
+    document.getElementById('export-subtitle').textContent = 'Export failed';
+    alert('Export failed — is the server still running?');
+  }
+}
+
+function setProgress(index, total, name) {
+  const pct = total > 0 ? Math.round((index/total)*100) : 0;
+  document.getElementById('progress-label').textContent = `${index} of ${total} videos`;
+  document.getElementById('progress-pct').textContent = pct + '%';
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('progress-name').textContent = name || 'Processing...';
+}
+function onProgress(d) { setProgress(d.index, d.total, d.name); }
+
+function onComplete(d) {
+  state.exporting = false; updateExportBtn();
+  document.getElementById('progress-section').style.display = 'none';
+  document.getElementById('export-subtitle').textContent = 'Export complete — download your videos below';
+  const results = d.results || [];
+  const ok = results.filter(r=>r.success).length;
+  const fail = results.length - ok;
+  const section = document.getElementById('results-section');
+  section.style.display = '';
+  section.innerHTML = `
+    <div class="result-banner ${fail===0?'success':'partial'}">
+      <h3>${fail===0?'✓ All done!': `${ok}/${results.length} exported`}</h3>
+      <p>${ok} succeeded${fail?`, ${fail} failed`:''} · click Download on each video below</p>
+    </div>
+    <div class="result-list">
+      ${results.map(r => `
+        <div class="result-row">
+          <span class="result-icon" style="color:${r.success?'var(--green)':'var(--pink)'}">${r.success?'✓':'✕'}</span>
+          <span class="result-name">${r.name}</span>
+          ${r.success ? `<a class="download-btn" href="${SERVER+r.downloadUrl}" download="${r.outputName}">↓ Download</a>` : ''}
+          ${r.error ? `<span style="font-size:11px;color:var(--pink)">${r.error}</span>` : ''}
+        </div>`).join('')}
+    </div>`;
+}
+</script>
+</body>
+</html>

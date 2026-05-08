@@ -1,0 +1,10 @@
+{
+  "name": "bofbot",
+  "version": "1.0.0",
+  "description": "Batch TikTok Shop video editor",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {}
+}
